@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Notifications — PriceDrop{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <div class="crumbs"><a href="{% url 'accounts:dashboard' %}">Dashboard</a> / Notifications</div>
+    <h1>Notifications</h1>
+    <p>{{ unread }} unread of {{ notifications|length }} total</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="card card-flush">
+      <div class="panel-head">
+        <h3>Your alerts &amp; updates</h3>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+          <form action="{% url 'notifications:check' %}" method="post">
+            {% csrf_token %}
+            <button class="btn btn-outline btn-sm" type="submit"><i class="fa-solid fa-rotate"></i> Run price check</button>
+          </form>
+          {% if unread %}
+            <form action="{% url 'notifications:read_all' %}" method="post">
+              {% csrf_token %}
+              <button class="btn btn-dark btn-sm" type="submit"><i class="fa-solid fa-check-double"></i> Mark all read</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+      <div class="panel-body" style="display:grid;gap:.75rem">
+        {% for note in notifications %}
+          <div class="card" style="display:flex;gap:.9rem;align-items:flex-start;padding:1rem 1.1rem;
+                      {% if not note.is_read %}border-left:4px solid var(--blue-600);background:var(--blue-50){% endif %}">
+            <i class="fa-solid {% if note.kind == 'drop' %}fa-arrow-trend-down{% else %}fa-circle-info{% endif %}"
+               style="width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex-shrink:0;
+                      {% if note.kind == 'drop' %}background:var(--green-50);color:var(--green){% else %}background:#fff;color:var(--blue-600){% endif %}"></i>
+            <div style="flex:1">
+              <div style="color:var(--navy-900);font-weight:600">{{ note.message }}</div>
+              <small class="muted">{{ note.created_at|date:"d M Y, g:i a" }}
+                {% if note.product %}· <a href="{{ note.product.get_absolute_url }}">view product</a>{% endif %}
+              </small>
+            </div>
+            <div style="display:flex;gap:.35rem">
+              {% if not note.is_read %}
+                <form action="{% url 'notifications:read' note.pk %}" method="post">
+                  {% csrf_token %}
+                  <button class="btn btn-outline btn-sm" type="submit" title="Mark as read"><i class="fa-solid fa-check"></i></button>
+                </form>
+              {% endif %}
+              <form action="{% url 'notifications:delete' note.pk %}" method="post" data-confirm="Delete this notification?">
+                {% csrf_token %}
+                <button class="btn btn-ghost btn-sm" type="submit" title="Delete"><i class="fa-solid fa-trash"></i></button>
+              </form>
+            </div>
+          </div>
+        {% empty %}
+          <div class="empty"><i class="fa-regular fa-bell"></i><h3>No notifications yet</h3>
+            <p>Set a target price on any product — we will tell you the moment it drops.</p>
+            <a class="btn btn-primary" href="{% url 'products:list' %}">Browse products</a></div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% load pricedrop_extras %}
+{% block title %}Compare seller prices for {{ product.name }} — PriceDrop{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <div class="crumbs">
+      <a href="{% url 'products:home' %}">Home</a> /
+      <a href="{{ product.get_absolute_url }}">{{ product.name|truncatechars:34 }}</a> / Compare
+    </div>
+    <h1>Price comparison</h1>
+    <p>{{ product.name }} · MRP {{ product.mrp|rupees }} · compared across {{ rows|length }} seller{{ rows|length|pluralize }}</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    {% if best %}
+      <div class="card" style="margin-bottom:1.5rem;display:flex;gap:1.25rem;align-items:center;flex-wrap:wrap">
+        <img src="{{ product.image_url }}" alt="{{ product.name }}" style="width:92px;height:92px;object-fit:contain">
+        <div>
+          <span class="chip chip-green"><i class="fa-solid fa-award"></i> Best available deal</span>
+          <h3 style="margin:.5rem 0 .2rem">{{ best.seller.name }} — {{ best.price|rupees }}</h3>
+          <p class="mb-0 small">You save {{ rows.0.saving_vs_mrp|rupees }} versus the MRP of {{ product.mrp|rupees }}.</p>
+        </div>
+        <div style="margin-left:auto;display:flex;gap:.6rem;flex-wrap:wrap">
+          {% if best.url %}<a class="btn btn-success" href="{{ best.url }}" target="_blank" rel="noopener">Buy now <i class="fa-solid fa-arrow-up-right-from-square"></i></a>{% endif %}
+          <form action="{% url 'cart:add' product.slug %}" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button class="btn btn-primary" type="submit"><i class="fa-solid fa-cart-plus"></i> Add to cart</button>
+          </form>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="grid grid-2" style="grid-template-columns:1.3fr .7fr">
+      <div class="card card-flush">
+        <div class="panel-head"><h3>Seller-by-seller breakdown</h3></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>Seller</th><th>Price</th><th>Extra vs best</th><th>Saving vs MRP</th><th>Stock</th><th>Updated</th><th></th></tr>
+            </thead>
+            <tbody>
+              {% for row in rows %}
+                <tr {% if row.is_best %}class="best-row"{% endif %}>
+                  <td>
+                    <span class="dot" style="background:{{ row.offer.seller.color }}"></span>
+                    <strong>{{ row.offer.seller.name }}</strong><br>
+                    <small class="muted">{{ row.offer.seller.rating }} ★ rating</small>
+                  </td>
+                  <td><strong style="font-size:1.05rem">{{ row.offer.price|rupees }}</strong></td>
+                  <td>{% if row.is_best %}<span class="chip chip-green">Lowest</span>{% else %}<span class="chip chip-red">+{{ row.extra|rupees }}</span>{% endif %}</td>
+                  <td class="muted">{{ row.saving_vs_mrp|rupees }}</td>
+                  <td>{% if row.offer.in_stock %}<span class="chip chip-green">In stock</span>{% else %}<span class="chip chip-grey">Out of stock</span>{% endif %}</td>
+                  <td class="muted small">{{ row.offer.updated_at|date:"d M Y" }}</td>
+                  <td>{% if row.offer.url %}<a class="btn btn-outline btn-sm" href="{{ row.offer.url }}" target="_blank" rel="noopener">Visit</a>{% endif %}</td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="7" class="muted">No seller prices recorded for this product yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Price spread</h3>
+        <p class="small">How each seller's quote compares right now.</p>
+        <div class="chart-box chart-box-sm">
+          <canvas data-chart="bar" data-label="Seller price (₹)"
+                  data-labels='{{ seller_names|jsonify }}' data-values='{{ seller_prices|jsonify }}'></canvas>
+        </div>
+        <a class="btn btn-outline btn-block" style="margin-top:1rem" href="{% url 'tracker:history' product.slug %}">
+          <i class="fa-solid fa-chart-line"></i> View price history
+        </a>
+        <a class="btn btn-dark btn-block" style="margin-top:.6rem" href="{{ product.get_absolute_url }}">
+          Back to product
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

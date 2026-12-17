@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300" role="img" aria-label="Product image placeholder">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eef3fd"/>
+      <stop offset="1" stop-color="#dde6f8"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="300" fill="url(#g)"/>
+  <g fill="none" stroke="#1d4ed8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".55">
+    <rect x="135" y="108" width="130" height="100" rx="12"/>
+    <path d="M160 96V84a40 40 0 0 1 80 0v12"/>
+    <path d="M168 150h64M168 174h40"/>
+  </g>
+  <text x="200" y="246" text-anchor="middle" font-family="system-ui, sans-serif" font-size="17" font-weight="700" fill="#1d4ed8" opacity=".7">PriceDrop</text>
+</svg>

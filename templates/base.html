@@ -1,0 +1,132 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="PriceDrop — compare prices across sellers, track price history and get alerted the moment a product hits your target price.">
+  <title>{% block title %}PriceDrop — Smart Online Shopping &amp; Price Tracking{% endblock %}</title>
+  <link rel="icon" href="{% static 'img/placeholder.svg' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+
+<header class="navbar">
+  <div class="container">
+    <div class="nav-main">
+      <a class="brand" href="{% url 'products:home' %}">
+        <i class="fa-solid fa-arrow-trend-down"></i>
+        <span>Price<em>Drop</em></span>
+      </a>
+
+      <form class="search-form" action="{% url 'products:list' %}" method="get" role="search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="search" name="q" value="{{ request.GET.q|default:'' }}"
+               placeholder="Search phones, laptops, headphones…" aria-label="Search products">
+        <button type="submit">Search</button>
+      </form>
+
+      <nav class="nav-actions">
+        <a class="icon-btn" href="{% url 'wishlist:list' %}" title="Wishlist" aria-label="Wishlist">
+          <i class="fa-regular fa-heart"></i>
+          {% if wishlist_count %}<span class="badge-count">{{ wishlist_count }}</span>{% endif %}
+        </a>
+        <a class="icon-btn" href="{% url 'notifications:list' %}" title="Notifications" aria-label="Notifications">
+          <i class="fa-regular fa-bell"></i>
+          {% if unread_count %}<span class="badge-count">{{ unread_count }}</span>{% endif %}
+        </a>
+        <a class="icon-btn" href="{% url 'cart:view' %}" title="Cart" aria-label="Shopping cart">
+          <i class="fa-solid fa-cart-shopping"></i>
+          {% if cart_count %}<span class="badge-count">{{ cart_count }}</span>{% endif %}
+        </a>
+        {% if user.is_authenticated %}
+          <a class="icon-btn" href="{% url 'accounts:profile' %}" title="My profile" aria-label="My profile">
+            <i class="fa-regular fa-user"></i>
+          </a>
+        {% else %}
+          <a class="btn btn-primary btn-sm" href="{% url 'accounts:login' %}">
+            <i class="fa-solid fa-right-to-bracket"></i> Login
+          </a>
+        {% endif %}
+        <button class="nav-toggle" type="button" aria-label="Toggle menu"><i class="fa-solid fa-bars"></i></button>
+      </nav>
+    </div>
+
+    <nav class="nav-links">
+      <a href="{% url 'products:home' %}">Home</a>
+      <a href="{% url 'products:list' %}">All Products</a>
+      {% for category in nav_categories %}
+        <a href="{% url 'products:category' category.slug %}">{{ category.name }}</a>
+      {% endfor %}
+      {% if user.is_authenticated %}
+        <a href="{% url 'accounts:dashboard' %}">Dashboard</a>
+        <a href="{% url 'tracker:alerts' %}">My Alerts</a>
+        <a href="{% url 'accounts:logout' %}">Logout</a>
+      {% else %}
+        <a href="{% url 'accounts:register' %}">Register</a>
+      {% endif %}
+      {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
+    </nav>
+  </div>
+</header>
+
+{% if messages %}
+  <div class="messages">
+    {% for message in messages %}
+      <div class="toast {{ message.tags }}">
+        <i class="fa-solid {% if message.tags == 'success' %}fa-circle-check{% elif message.tags == 'error' %}fa-circle-exclamation{% elif message.tags == 'warning' %}fa-triangle-exclamation{% else %}fa-circle-info{% endif %}"></i>
+        <div>{{ message }}</div>
+        <button type="button" aria-label="Dismiss">&times;</button>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<main>{% block content %}{% endblock %}</main>
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="{% url 'products:home' %}">
+          <i class="fa-solid fa-arrow-trend-down"></i><span>Price<em>Drop</em></span>
+        </a>
+        <p style="margin-top:1rem;max-width:34ch">Smart online shopping with live price comparison, 12-week price history and instant drop alerts — so you never pay more than you should.</p>
+      </div>
+      <div>
+        <h4>Shop</h4>
+        <a href="{% url 'products:list' %}">All products</a>
+        {% for category in nav_categories|slice:":4" %}
+          <a href="{% url 'products:category' category.slug %}">{{ category.name }}</a>
+        {% endfor %}
+      </div>
+      <div>
+        <h4>My Account</h4>
+        <a href="{% url 'accounts:dashboard' %}">Dashboard</a>
+        <a href="{% url 'wishlist:list' %}">Wishlist</a>
+        <a href="{% url 'cart:view' %}">Shopping cart</a>
+        <a href="{% url 'notifications:list' %}">Notifications</a>
+      </div>
+      <div>
+        <h4>Tracking</h4>
+        <a href="{% url 'tracker:alerts' %}">Price alerts</a>
+        <a href="{% url 'products:list' %}?sort=price_low">Best deals</a>
+        <a href="{% url 'accounts:register' %}">Create account</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; {% now "Y" %} PriceDrop · Smart Online Shopping &amp; Price Tracking System</span>
+      <span>Built with Python, Django, Chart.js &amp; Font Awesome</span>
+    </div>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="{% static 'js/main.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

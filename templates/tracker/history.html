@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% load pricedrop_extras %}
+{% block title %}Price history of {{ product.name }} — PriceDrop{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <div class="crumbs">
+      <a href="{% url 'products:home' %}">Home</a> /
+      <a href="{{ product.get_absolute_url }}">{{ product.name|truncatechars:34 }}</a> / Price history
+    </div>
+    <h1>Price history</h1>
+    <p>{{ product.name }} · {{ history|length }} recorded price point{{ history|length|pluralize }}</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="stat-grid" style="margin-bottom:1.75rem">
+      <div class="stat-card"><i class="fa-solid fa-tag"></i><strong>{{ current|rupees }}</strong><span>Current lowest price</span></div>
+      <div class="stat-card is-green"><i class="fa-solid fa-arrow-down"></i><strong>{{ stats.low|rupees }}</strong><span>Lowest ever recorded</span></div>
+      <div class="stat-card is-red"><i class="fa-solid fa-arrow-up"></i><strong>{{ stats.high|rupees }}</strong><span>Highest ever recorded</span></div>
+      <div class="stat-card is-amber"><i class="fa-solid fa-chart-simple"></i><strong>{{ stats.avg|rupees }}</strong><span>Average price</span></div>
+    </div>
+
+    <div class="grid grid-2" style="grid-template-columns:1.35fr .65fr">
+      <div class="card">
+        <div class="section-head" style="margin-bottom:1rem">
+          <div>
+            <h3 class="mb-0">Price trend (last 12 weeks)</h3>
+            <p class="mb-0 small">Lowest price across all sellers, recorded on every price refresh.</p>
+          </div>
+          {% if trend == "down" %}
+            <span class="chip chip-green"><i class="fa-solid fa-arrow-trend-down"></i> Down {{ change|rupees }}</span>
+          {% elif trend == "up" %}
+            <span class="chip chip-red"><i class="fa-solid fa-arrow-trend-up"></i> Up {{ change|rupees }}</span>
+          {% else %}
+            <span class="chip chip-grey"><i class="fa-solid fa-minus"></i> Steady</span>
+          {% endif %}
+        </div>
+        {% if chart_values %}
+          <div class="chart-box">
+            <canvas data-chart="line" data-labels='{{ chart_labels|jsonify }}' data-values='{{ chart_values|jsonify }}'></canvas>
+          </div>
+        {% else %}
+          <div class="empty"><i class="fa-solid fa-chart-line"></i><h3>No history yet</h3><p>Price history appears after the first price refresh.</p></div>
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <h3>Is it a good time to buy?</h3>
+        {% if below_avg %}
+          <p class="small"><span class="chip chip-green"><i class="fa-solid fa-thumbs-up"></i> Good deal</span><br>
+            The current price is below the 12-week average of {{ stats.avg|rupees }}.</p>
+        {% else %}
+          <p class="small"><span class="chip chip-amber"><i class="fa-solid fa-hourglass-half"></i> Consider waiting</span><br>
+            The current price is at or above the 12-week average of {{ stats.avg|rupees }}.</p>
+        {% endif %}
+
+        <hr style="border:0;border-top:1px solid var(--line);margin:1.25rem 0">
+
+        {% if user.is_authenticated %}
+          {% if alert and alert.is_active %}
+            <p class="small">Alert active at <strong>{{ alert.target_price|rupees }}</strong>.</p>
+            <form action="{% url 'tracker:remove_alert' product.slug %}" method="post" data-confirm="Remove this price alert?">
+              {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button class="btn btn-danger btn-block" type="submit"><i class="fa-solid fa-bell-slash"></i> Remove alert</button>
+            </form>
+          {% else %}
+            <form action="{% url 'tracker:set_alert' product.slug %}" method="post">
+              {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <div class="form-row">
+                <label class="form-label" for="target">Alert me below (₹)</label>
+                <input class="form-input" id="target" type="number" name="target_price" min="1" required
+                       value="{{ stats.low|floatformat:0 }}">
+              </div>
+              <label class="checkbox-row" style="margin-bottom:1rem"><input type="checkbox" name="email_me"> Also email me</label>
+              <button class="btn btn-primary btn-block" type="submit"><i class="fa-solid fa-bell"></i> Set price alert</button>
+            </form>
+          {% endif %}
+        {% else %}
+          <a class="btn btn-primary btn-block" href="{% url 'accounts:login' %}?next={{ request.path }}">Login to set an alert</a>
+        {% endif %}
+
+        <a class="btn btn-outline btn-block" style="margin-top:.6rem" href="{% url 'products:compare' product.slug %}">
+          <i class="fa-solid fa-scale-balanced"></i> Compare sellers
+        </a>
+      </div>
+    </div>
+
+    <div class="card card-flush" style="margin-top:1.5rem">
+      <div class="panel-head"><h3>Recorded price points</h3><span class="chip chip-grey">Newest first</span></div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Date</th><th>Lowest price</th><th>Seller</th><th>vs MRP</th></tr></thead>
+          <tbody>
+            {% for point in history %}
+              <tr>
+                <td>{{ point.recorded_at|date:"d M Y" }}</td>
+                <td><strong>{{ point.price|rupees }}</strong></td>
+                <td>{% if point.seller %}<span class="dot" style="background:{{ point.seller.color }}"></span> {{ point.seller.name }}{% else %}—{% endif %}</td>
+                <td class="muted">{{ point.price|percent_of:product.mrp }}% of MRP</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="muted">No price history recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

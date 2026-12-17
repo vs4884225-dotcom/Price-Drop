@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% load pricedrop_extras %}
+{% block title %}{% if category_obj %}{{ category_obj.name }}{% elif filters.q %}Search: {{ filters.q }}{% else %}All products{% endif %} — PriceDrop{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <div class="crumbs"><a href="{% url 'products:home' %}">Home</a> / {% if category_obj %}<a href="{% url 'products:list' %}">Products</a> / {{ category_obj.name }}{% else %}Products{% endif %}</div>
+    <h1>{% if category_obj %}{{ category_obj.name }}{% elif filters.q %}Results for “{{ filters.q }}”{% else %}All products{% endif %}</h1>
+    <p>{{ result_count }} product{{ result_count|pluralize }} found · prices compared across every seller</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="card" style="margin-bottom:1.75rem">
+      <form method="get" action="{% url 'products:list' %}" data-filter-form>
+        <div class="filter-bar">
+          <div class="field">
+            <label for="f-q">Keyword</label>
+            <input class="form-input" id="f-q" type="search" name="q" value="{{ filters.q }}" placeholder="Product, brand…">
+          </div>
+          <div class="field">
+            <label for="f-cat">Category</label>
+            <select class="form-input" id="f-cat" name="category">
+              <option value="">All categories</option>
+              {% for category in categories %}
+                <option value="{{ category.slug }}" {% if filters.category == category.slug %}selected{% endif %}>{{ category.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-seller">Seller</label>
+            <select class="form-input" id="f-seller" name="seller">
+              <option value="">Any seller</option>
+              {% for seller in sellers %}
+                <option value="{{ seller.id }}" {% if filters.seller == seller.id|stringformat:"s" %}selected{% endif %}>{{ seller.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-min">Min ₹</label>
+            <input class="form-input" id="f-min" type="number" name="min" min="0" step="500" value="{{ filters.min }}" placeholder="0">
+          </div>
+          <div class="field">
+            <label for="f-max">Max ₹</label>
+            <input class="form-input" id="f-max" type="number" name="max" min="0" step="500" value="{{ filters.max }}" placeholder="200000">
+          </div>
+          <div class="field">
+            <label for="f-sort">Sort by</label>
+            <select class="form-input" id="f-sort" name="sort">
+              {% for key, option in sort_options.items %}
+                <option value="{{ key }}" {% if filters.sort == key %}selected{% endif %}>{{ option.1 }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label>&nbsp;</label>
+            <div style="display:flex;gap:.5rem">
+              <button class="btn btn-primary" type="submit"><i class="fa-solid fa-filter"></i> Apply</button>
+              <a class="btn btn-outline" href="{% url 'products:list' %}">Reset</a>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="grid grid-4">
+      {% for product in products %}
+        {% include "partials/product_card.html" %}
+      {% empty %}
+        <div class="empty" style="grid-column:1/-1">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <h3>No products match these filters</h3>
+          <p>Try a different keyword, widen the price range or reset the filters.</p>
+          <a class="btn btn-primary" href="{% url 'products:list' %}">Clear filters</a>
+        </div>
+      {% endfor %}
+    </div>
+
+    {% if page_obj and page_obj.paginator.num_pages > 1 %}
+      <nav class="pagination">
+        {% if page_obj.has_previous %}
+          <a href="?page={{ page_obj.previous_page_number }}{% if querystring %}&amp;{{ querystring }}{% endif %}"><i class="fa-solid fa-chevron-left"></i></a>
+        {% endif %}
+        {% for num in page_obj.paginator.page_range %}
+          {% if num == page_obj.number %}
+            <span class="current">{{ num }}</span>
+          {% elif num > page_obj.number|add:-3 and num < page_obj.number|add:3 %}
+            <a href="?page={{ num }}{% if querystring %}&amp;{{ querystring }}{% endif %}">{{ num }}</a>
+          {% endif %}
+        {% endfor %}
+        {% if page_obj.has_next %}
+          <a href="?page={{ page_obj.next_page_number }}{% if querystring %}&amp;{{ querystring }}{% endif %}"><i class="fa-solid fa-chevron-right"></i></a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

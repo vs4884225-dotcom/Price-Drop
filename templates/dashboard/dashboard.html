@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% load pricedrop_extras %}
+{% block title %}Dashboard — PriceDrop{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <div class="crumbs"><a href="{% url 'products:home' %}">Home</a> / Dashboard</div>
+    <h1>Hello, {{ user.first_name|default:user.username }} 👋</h1>
+    <p>Here is everything PriceDrop is tracking for you right now.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="stat-grid">
+      <div class="stat-card"><i class="fa-solid fa-heart"></i><strong>{{ stats.wishlist }}</strong><span>Wishlist products</span></div>
+      <div class="stat-card is-amber"><i class="fa-solid fa-bell"></i><strong>{{ stats.alerts_active }}</strong><span>Active price alerts</span></div>
+      <div class="stat-card is-green"><i class="fa-solid fa-circle-check"></i><strong>{{ stats.alerts_hit }}</strong><span>Targets reached</span></div>
+      <div class="stat-card"><i class="fa-solid fa-cart-shopping"></i><strong>{{ stats.cart_items }}</strong><span>Items in cart</span></div>
+      <div class="stat-card is-green"><i class="fa-solid fa-piggy-bank"></i><strong>{{ stats.savings|rupees }}</strong><span>Potential savings</span></div>
+      <div class="stat-card is-red"><i class="fa-regular fa-envelope"></i><strong>{{ stats.unread }}</strong><span>Unread notifications</span></div>
+    </div>
+
+    <div class="grid grid-2" style="grid-template-columns:1.25fr .75fr;margin-top:1.75rem;align-items:start">
+      <div class="card">
+        <div class="section-head" style="margin-bottom:1rem">
+          <div><h3 class="mb-0">Wishlist price overview</h3><p class="mb-0 small">Current lowest price of your saved products.</p></div>
+          <a class="btn btn-outline btn-sm" href="{% url 'wishlist:list' %}">Open wishlist</a>
+        </div>
+        {% if chart_values %}
+          <div class="chart-box">
+            <canvas data-chart="bar" data-label="Lowest price (₹)"
+                    data-labels='{{ chart_labels|jsonify }}' data-values='{{ chart_values|jsonify }}'></canvas>
+          </div>
+        {% else %}
+          <div class="empty"><i class="fa-regular fa-heart"></i><h3>Nothing tracked yet</h3>
+            <p>Add products to your wishlist to see their price overview here.</p>
+            <a class="btn btn-primary" href="{% url 'products:list' %}">Browse products</a></div>
+        {% endif %}
+      </div>
+
+      <div class="card card-flush">
+        <div class="panel-head">
+          <h3>Recent notifications</h3>
+          <a class="btn btn-outline btn-sm" href="{% url 'notifications:list' %}">All</a>
+        </div>
+        <div class="panel-body" style="display:grid;gap:.7rem">
+          {% for note in notifications %}
+            <div style="display:flex;gap:.7rem;align-items:flex-start">
+              <i class="fa-solid {% if note.kind == 'drop' %}fa-arrow-trend-down{% else %}fa-circle-info{% endif %}"
+                 style="color:{% if note.kind == 'drop' %}var(--green){% else %}var(--blue-600){% endif %};margin-top:.25rem"></i>
+              <div>
+                <div class="small" style="color:var(--navy-900);font-weight:600">{{ note.message|truncatechars:90 }}</div>
+                <small class="muted">{{ note.created_at|date:"d M, g:i a" }}</small>
+              </div>
+            </div>
+          {% empty %}
+            <p class="small muted mb-0">No notifications yet. Set a target price to start receiving alerts.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-2" style="grid-template-columns:1fr 1fr;margin-top:1.5rem;align-items:start">
+      <div class="card card-flush">
+        <div class="panel-head">
+          <h3>Active alerts</h3>
+          <a class="btn btn-outline btn-sm" href="{% url 'tracker:alerts' %}">Manage</a>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Product</th><th>Target</th><th>Now</th><th>Status</th></tr></thead>
+            <tbody>
+              {% for alert in alerts %}
+                <tr>
+                  <td><a href="{{ alert.product.get_absolute_url }}">{{ alert.product.name|truncatechars:26 }}</a></td>
+                  <td>{{ alert.target_price|rupees }}</td>
+                  <td><strong>{{ alert.product.lowest_price|rupees }}</strong></td>
+                  <td>{% if alert.is_active %}<span class="chip chip-amber">Watching</span>{% else %}<span class="chip chip-green">Hit</span>{% endif %}</td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="4" class="muted small">No alerts yet — open any product and set your target price.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-head" style="margin-bottom:1rem">
+          <div><h3 class="mb-0">Quick actions</h3><p class="mb-0 small">Everything in one tap.</p></div>
+        </div>
+        <div class="grid" style="grid-template-columns:1fr 1fr;gap:.7rem">
+          <a class="btn btn-primary" href="{% url 'products:list' %}"><i class="fa-solid fa-store"></i> Browse</a>
+          <a class="btn btn-outline" href="{% url 'wishlist:list' %}"><i class="fa-regular fa-heart"></i> Wishlist</a>
+          <a class="btn btn-outline" href="{% url 'cart:view' %}"><i class="fa-solid fa-cart-shopping"></i> Cart</a>
+          <a class="btn btn-outline" href="{% url 'notifications:list' %}"><i class="fa-regular fa-bell"></i> Alerts</a>
+          <a class="btn btn-outline" href="{% url 'accounts:profile' %}"><i class="fa-regular fa-user"></i> Profile</a>
+          <form action="{% url 'notifications:check' %}" method="post">
+            {% csrf_token %}
+            <button class="btn btn-dark btn-block" type="submit"><i class="fa-solid fa-rotate"></i> Check prices</button>
+          </form>
+        </div>
+        <div class="demo-hint" style="margin-top:1.1rem;text-align:left">
+          <i class="fa-solid fa-lightbulb"></i> Tip: the same check runs from the terminal with
+          <code>python manage.py check_alerts</code> — schedule it with cron for automatic alerts.
+        </div>
+      </div>
+    </div>
+
+    {% if wishlist %}
+      <div class="section-head" style="margin:2.5rem 0 1.5rem">
+        <div><h2>From your wishlist</h2><p>Prices refreshed on every seller update.</p></div>
+        <a class="btn btn-outline" href="{% url 'wishlist:list' %}">See all</a>
+      </div>
+      <div class="grid grid-4">
+        {% for row in wishlist %}{% with product=row.product %}{% include "partials/product_card.html" %}{% endwith %}{% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

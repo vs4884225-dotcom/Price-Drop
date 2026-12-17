@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load pricedrop_extras %}
+{% block title %}My price alerts — PriceDrop{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <div class="crumbs"><a href="{% url 'accounts:dashboard' %}">Dashboard</a> / Price alerts</div>
+    <h1>My price alerts</h1>
+    <p>We check every alert each time seller prices are refreshed.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="card card-flush">
+      <div class="panel-head">
+        <h3>{{ alerts|length }} alert{{ alerts|length|pluralize }}</h3>
+        <form action="{% url 'notifications:check' %}" method="post">
+          {% csrf_token %}
+          <button class="btn btn-outline btn-sm" type="submit"><i class="fa-solid fa-rotate"></i> Run price check now</button>
+        </form>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Product</th><th>Target price</th><th>Current lowest</th><th>Gap</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            {% for alert in alerts %}
+              <tr>
+                <td>
+                  <a href="{{ alert.product.get_absolute_url }}"><strong>{{ alert.product.name|truncatechars:38 }}</strong></a><br>
+                  <small class="muted">{{ alert.product.category.name }}{% if alert.email_me %} · email on{% endif %}</small>
+                </td>
+                <td><strong>{{ alert.target_price|rupees }}</strong></td>
+                <td>{{ alert.product.lowest_price|rupees }}</td>
+                <td class="muted">{% if alert.product.lowest_price %}{{ alert.product.lowest_price|percent_of:alert.target_price }}% of target{% else %}—{% endif %}</td>
+                <td>
+                  {% if alert.is_active %}<span class="chip chip-amber"><i class="fa-solid fa-clock"></i> Watching</span>
+                  {% else %}<span class="chip chip-green"><i class="fa-solid fa-check"></i> Triggered {{ alert.triggered_at|date:"d M" }}</span>{% endif %}
+                </td>
+                <td>
+                  <form action="{% url 'tracker:remove_alert' alert.product.slug %}" method="post" data-confirm="Remove this alert?">
+                    {% csrf_token %}<input type="hidden" name="next" value="{% url 'tracker:alerts' %}">
+                    <button class="btn btn-ghost btn-sm" type="submit"><i class="fa-solid fa-trash"></i></button>
+                  </form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6">
+                <div class="empty"><i class="fa-solid fa-bell"></i><h3>No alerts yet</h3>
+                  <p>Open any product and set the price you want to pay.</p>
+                  <a class="btn btn-primary" href="{% url 'products:list' %}">Browse products</a></div>
+              </td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

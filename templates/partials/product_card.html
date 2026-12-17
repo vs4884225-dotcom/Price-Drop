@@ -1,0 +1,51 @@
+{% load pricedrop_extras %}
+<article class="product-card">
+  <div class="product-media">
+    {% if product.discount_percent >= 20 %}<span class="tag tag-deal">{{ product.discount_percent }}% OFF</span>
+    {% elif product.discount_percent %}<span class="tag">{{ product.discount_percent }}% OFF</span>{% endif %}
+    {% if user.is_authenticated %}
+      <form action="{% url 'wishlist:toggle' product.slug %}" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button class="wish-btn {% if product.id in wishlist_ids %}on{% endif %}" type="submit"
+                title="Add to / remove from wishlist" aria-label="Toggle wishlist">
+          <i class="fa-{% if product.id in wishlist_ids %}solid{% else %}regular{% endif %} fa-heart"></i>
+        </button>
+      </form>
+    {% endif %}
+    <a href="{{ product.get_absolute_url }}"><img src="{{ product.image_url }}" alt="{{ product.name }}" loading="lazy"></a>
+  </div>
+  <div class="product-body">
+    <span class="product-cat">{{ product.category.name }}</span>
+    <h3 class="product-title"><a href="{{ product.get_absolute_url }}">{{ product.name }}</a></h3>
+    <div class="stars">{{ product.rating|stars }}<span>{{ product.rating }}</span></div>
+    <div class="price-row">
+      {% if product.lowest_price %}
+        <span class="price-now">{{ product.lowest_price|rupees }}</span>
+        <span class="price-mrp">{{ product.mrp|rupees }}</span>
+        <span class="price-off">{{ product.discount_percent }}% off</span>
+      {% else %}
+        <span class="price-now">{{ product.mrp|rupees }}</span>
+      {% endif %}
+    </div>
+    {% with offer=product.best_offer %}
+      {% if offer %}
+        <div class="seller-line">
+          <span class="dot" style="background:{{ offer.seller.color }}"></span>
+          Lowest at <strong>&nbsp;{{ offer.seller.name }}</strong>
+          {% if not offer.in_stock %}<span class="chip chip-grey">Out of stock</span>{% endif %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    <div class="card-actions">
+      <a class="btn btn-outline btn-sm" href="{% url 'products:compare' product.slug %}">
+        <i class="fa-solid fa-scale-balanced"></i> Compare
+      </a>
+      <form action="{% url 'cart:add' product.slug %}" method="post" style="flex:1">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button class="btn btn-primary btn-sm btn-block" type="submit"><i class="fa-solid fa-cart-plus"></i> Add</button>
+      </form>
+    </div>
+  </div>
+</article>

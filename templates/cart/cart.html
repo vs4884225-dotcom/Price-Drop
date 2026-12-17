@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% load pricedrop_extras %}
+{% block title %}Shopping cart — PriceDrop{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <div class="crumbs"><a href="{% url 'products:home' %}">Home</a> / Cart</div>
+    <h1>Shopping cart</h1>
+    <p>Each item is priced at its lowest available seller price.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="grid grid-2" style="grid-template-columns:1.4fr .6fr;align-items:start">
+      <div class="card card-flush">
+        <div class="panel-head">
+          <h3>{{ items|length }} item{{ items|length|pluralize }} in your cart</h3>
+          {% if items %}
+            <form action="{% url 'cart:clear' %}" method="post" data-confirm="Empty the whole cart?">
+              {% csrf_token %}
+              <button class="btn btn-ghost btn-sm" type="submit"><i class="fa-solid fa-trash"></i> Empty cart</button>
+            </form>
+          {% endif %}
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Product</th><th>Unit price</th><th>Quantity</th><th>Subtotal</th><th></th></tr></thead>
+            <tbody>
+              {% for item in items %}
+                <tr>
+                  <td style="min-width:250px">
+                    <div style="display:flex;gap:.8rem;align-items:center">
+                      <img src="{{ item.product.image_url }}" alt="" style="width:56px;height:56px;object-fit:contain;background:var(--blue-50);border-radius:10px">
+                      <div>
+                        <a href="{{ item.product.get_absolute_url }}"><strong>{{ item.product.name|truncatechars:34 }}</strong></a><br>
+                        {% with offer=item.product.best_offer %}
+                          {% if offer %}
+                            <small class="muted"><span class="dot" style="background:{{ offer.seller.color }}"></span> {{ offer.seller.name }}
+                              {% if offer.url %}· <a href="{{ offer.url }}" target="_blank" rel="noopener">buy at seller <i class="fa-solid fa-arrow-up-right-from-square fa-xs"></i></a>{% endif %}
+                            </small>
+                          {% endif %}
+                        {% endwith %}
+                      </div>
+                    </div>
+                  </td>
+                  <td><strong>{{ item.unit_price|rupees }}</strong><br><small class="price-mrp">{{ item.product.mrp|rupees }}</small></td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:.3rem">
+                      <form action="{% url 'cart:update' item.pk %}" method="post">
+                        {% csrf_token %}<input type="hidden" name="action" value="dec">
+                        <button class="btn btn-outline btn-sm" type="submit" aria-label="Decrease">&minus;</button>
+                      </form>
+                      <form action="{% url 'cart:update' item.pk %}" method="post">
+                        {% csrf_token %}
+                        <input class="form-input" type="number" name="quantity" value="{{ item.quantity }}" min="1" max="10"
+                               data-autosubmit style="width:66px;text-align:center;padding:.4rem">
+                      </form>
+                      <form action="{% url 'cart:update' item.pk %}" method="post">
+                        {% csrf_token %}<input type="hidden" name="action" value="inc">
+                        <button class="btn btn-outline btn-sm" type="submit" aria-label="Increase">+</button>
+                      </form>
+                    </div>
+                  </td>
+                  <td><strong>{{ item.subtotal|rupees }}</strong></td>
+                  <td>
+                    <form action="{% url 'cart:remove' item.pk %}" method="post" data-confirm="Remove this item?">
+                      {% csrf_token %}
+                      <button class="btn btn-ghost btn-sm" type="submit"><i class="fa-solid fa-trash"></i></button>
+                    </form>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="5">
+                  <div class="empty"><i class="fa-solid fa-cart-shopping"></i><h3>Your cart is empty</h3>
+                    <p>Browse the catalogue and add products at their lowest seller price.</p>
+                    <a class="btn btn-primary" href="{% url 'products:list' %}">Start shopping</a></div>
+                </td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Order summary</h3>
+        <table class="table" style="font-size:.92rem">
+          <tbody>
+            <tr><td style="border:0">Total MRP</td><td style="border:0;text-align:right">{{ mrp_total|rupees }}</td></tr>
+            <tr><td>Best-price total</td><td style="text-align:right"><strong>{{ total|rupees }}</strong></td></tr>
+            <tr><td>You save</td><td style="text-align:right;color:var(--green)"><strong>{{ savings|rupees }}</strong></td></tr>
+            <tr><td>Delivery</td><td style="text-align:right">Varies by seller</td></tr>
+          </tbody>
+        </table>
+        <div class="demo-hint" style="text-align:left">
+          <i class="fa-solid fa-circle-info"></i> PriceDrop is a price-comparison platform — complete the purchase on the seller's own website using the links above.
+        </div>
+        <a class="btn btn-primary btn-block btn-lg" style="margin-top:1rem" href="{% url 'products:list' %}">
+          <i class="fa-solid fa-store"></i> Continue shopping
+        </a>
+        <a class="btn btn-outline btn-block" style="margin-top:.6rem" href="{% url 'wishlist:list' %}">View wishlist</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

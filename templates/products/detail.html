@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% load pricedrop_extras %}
+{% block title %}{{ product.name }} — price comparison &amp; history | PriceDrop{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="crumbs" style="color:var(--ink-soft);margin-bottom:1.25rem">
+      <a href="{% url 'products:home' %}">Home</a> /
+      <a href="{% url 'products:category' product.category.slug %}">{{ product.category.name }}</a> /
+      {{ product.name|truncatechars:40 }}
+    </div>
+
+    <div class="detail-grid">
+      <div class="detail-media">
+        <img src="{{ product.image_url }}" alt="{{ product.name }}">
+      </div>
+
+      <div>
+        <span class="chip"><i class="fa-solid {{ product.category.icon }}"></i> {{ product.category.name }}</span>
+        {% if product.brand %}<span class="chip chip-grey">{{ product.brand }}</span>{% endif %}
+        <h1 style="margin-top:.9rem">{{ product.name }}</h1>
+        <div class="stars" style="font-size:.95rem">{{ product.rating|stars }}<span>{{ product.rating }} / 5</span></div>
+
+        <div class="price-hero">
+          {% if best %}
+            <span class="price-now">{{ best.price|rupees }}</span>
+            <span class="price-mrp">{{ product.mrp|rupees }}</span>
+            <span class="price-off">{{ product.discount_percent }}% off</span>
+          {% else %}
+            <span class="price-now">{{ product.mrp|rupees }}</span>
+            <span class="chip chip-grey">No seller price yet</span>
+          {% endif %}
+        </div>
+
+        {% if best %}
+          <div class="best-box">
+            <i class="fa-solid fa-award" style="color:var(--green);font-size:1.4rem"></i>
+            <div>
+              <b style="color:var(--navy-900)">Best deal at {{ best.seller.name }}</b>
+              <div class="small muted">Saves <strong style="color:var(--green)">{{ saving|rupees }}</strong> against the MRP of {{ product.mrp|rupees }}
+                {% if not best.in_stock %}· <span class="chip chip-red">Out of stock</span>{% endif %}
+              </div>
+            </div>
+            {% if best.url %}
+              <a class="btn btn-success btn-sm" style="margin-left:auto" href="{{ best.url }}" target="_blank" rel="noopener">
+                Buy at {{ best.seller.name }} <i class="fa-solid fa-arrow-up-right-from-square"></i>
+              </a>
+            {% endif %}
+          </div>
+        {% endif %}
+
+        <ul class="spec-list">
+          <li><i class="fa-solid fa-circle-check"></i> Compared across {{ offers|length }} seller{{ offers|length|pluralize }}</li>
+          {% if lowest_ever %}<li><i class="fa-solid fa-circle-check"></i> Lowest recorded price: <strong>&nbsp;{{ lowest_ever|rupees }}</strong></li>{% endif %}
+          {% if highest_ever %}<li><i class="fa-solid fa-circle-check"></i> Highest recorded price: <strong>&nbsp;{{ highest_ever|rupees }}</strong></li>{% endif %}
+          <li><i class="fa-solid fa-circle-check"></i> Price history tracked for 12 weeks</li>
+        </ul>
+
+        {% if product.description %}<p>{{ product.description }}</p>{% endif %}
+
+        <div class="action-row">
+          <form action="{% url 'cart:add' product.slug %}" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button class="btn btn-primary btn-lg" type="submit"><i class="fa-solid fa-cart-plus"></i> Add to cart</button>
+          </form>
+          {% if user.is_authenticated %}
+            <form action="{% url 'wishlist:toggle' product.slug %}" method="post">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button class="btn {% if in_wishlist %}btn-danger{% else %}btn-outline{% endif %} btn-lg" type="submit">
+                <i class="fa-{% if in_wishlist %}solid{% else %}regular{% endif %} fa-heart"></i>
+                {% if in_wishlist %}In wishlist{% else %}Add to wishlist{% endif %}
+              </button>
+            </form>
+          {% else %}
+            <a class="btn btn-outline btn-lg" href="{% url 'accounts:login' %}?next={{ request.path }}">
+              <i class="fa-regular fa-heart"></i> Login to save
+            </a>
+          {% endif %}
+          <a class="btn btn-dark btn-lg" href="{% url 'products:compare' product.slug %}"><i class="fa-solid fa-scale-balanced"></i> Compare sellers</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:0">
+  <div class="container">
+    <div class="grid grid-2" style="grid-template-columns:1.25fr .75fr">
+      <div class="card card-flush">
+        <div class="panel-head">
+          <h3><i class="fa-solid fa-store" style="color:var(--blue-600)"></i> Seller price comparison</h3>
+          <a class="btn btn-outline btn-sm" href="{% url 'products:compare' product.slug %}">Full comparison</a>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>Seller</th><th>Price</th><th>Rating</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody>
+              {% for offer in offers %}
+                <tr {% if forloop.first %}class="best-row"{% endif %}>
+                  <td>
+                    <span class="dot" style="background:{{ offer.seller.color }}"></span>
+                    <strong>{{ offer.seller.name }}</strong>
+                    {% if forloop.first %}<span class="chip chip-green" style="margin-left:.4rem">Best price</span>{% endif %}
+                  </td>
+                  <td><strong>{{ offer.price|rupees }}</strong></td>
+                  <td class="muted">{{ offer.seller.rating }} ★</td>
+                  <td>
+                    {% if offer.in_stock %}<span class="chip chip-green">In stock</span>
+                    {% else %}<span class="chip chip-grey">Out of stock</span>{% endif %}
+                  </td>
+                  <td>
+                    {% if offer.url %}
+                      <a class="btn btn-outline btn-sm" href="{{ offer.url }}" target="_blank" rel="noopener">Visit <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="5" class="muted">No seller prices recorded yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><i class="fa-solid fa-bell" style="color:var(--amber)"></i> Price drop alert</h3>
+        {% if user.is_authenticated %}
+          {% if alert and alert.is_active %}
+            <p class="small">You are tracking this product. We will notify you as soon as it drops to
+              <strong>{{ alert.target_price|rupees }}</strong> or below.</p>
+            <form action="{% url 'tracker:remove_alert' product.slug %}" method="post" data-confirm="Remove this price alert?">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button class="btn btn-danger btn-block" type="submit"><i class="fa-solid fa-bell-slash"></i> Remove alert</button>
+            </form>
+          {% else %}
+            {% if alert %}<p class="small"><span class="chip chip-green">Target reached</span> Your previous alert for {{ alert.target_price|rupees }} was triggered. Set a new one below.</p>{% endif %}
+            <p class="small">Tell us the price you are happy to pay and we will watch every seller for you.</p>
+            <form action="{% url 'tracker:set_alert' product.slug %}" method="post">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <div class="form-row">
+                <label class="form-label" for="target">Your target price (₹)</label>
+                <input class="form-input" id="target" type="number" name="target_price" min="1" step="1" required
+                       placeholder="{% if best %}{{ best.price|floatformat:0 }}{% else %}0{% endif %}">
+              </div>
+              <label class="checkbox-row" style="margin-bottom:1rem">
+                <input type="checkbox" name="email_me"> Also email me
+              </label>
+              <button class="btn btn-primary btn-block" type="submit"><i class="fa-solid fa-bell"></i> Set alert</button>
+            </form>
+          {% endif %}
+        {% else %}
+          <p class="small">Log in to set a target price and receive price-drop notifications.</p>
+          <a class="btn btn-primary btn-block" href="{% url 'accounts:login' %}?next={{ request.path }}">Login to set an alert</a>
+        {% endif %}
+
+        <hr style="border:0;border-top:1px solid var(--line);margin:1.4rem 0">
+        <h3><i class="fa-solid fa-chart-line" style="color:var(--blue-600)"></i> Price history</h3>
+        {% if chart_values %}
+          <div class="chart-box chart-box-sm">
+            <canvas data-chart="line" data-labels='{{ chart_labels|jsonify }}' data-values='{{ chart_values|jsonify }}'></canvas>
+          </div>
+          <a class="btn btn-outline btn-block btn-sm" style="margin-top:.9rem" href="{% url 'tracker:history' product.slug %}">
+            Full price history <i class="fa-solid fa-arrow-right"></i>
+          </a>
+        {% else %}
+          <p class="small muted">No price history recorded yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if related %}
+<section class="section" style="padding-top:0">
+  <div class="container">
+    <div class="section-head"><div><h2>Similar products</h2><p>More from {{ product.category.name }}.</p></div></div>
+    <div class="grid grid-4">
+      {% for product in related %}{% include "partials/product_card.html" %}{% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

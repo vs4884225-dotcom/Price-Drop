@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load pricedrop_extras %}
+{% block title %}My profile — PriceDrop{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <div class="crumbs"><a href="{% url 'accounts:dashboard' %}">Dashboard</a> / Profile</div>
+    <h1>My profile</h1>
+    <p>Keep your contact details up to date so alerts reach you.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="grid grid-2" style="grid-template-columns:.65fr 1.35fr;align-items:start">
+      <div class="card center">
+        <i class="fa-solid fa-user" style="width:76px;height:76px;border-radius:24px;background:linear-gradient(135deg,var(--blue-500),var(--navy-800));color:#fff;display:grid;place-items:center;font-size:1.6rem;margin:0 auto 1rem"></i>
+        <h3 class="mb-0">{{ user.get_full_name|default:user.username }}</h3>
+        <p class="small">{{ user.email|default:"No email on file" }}</p>
+        <div style="display:flex;gap:.4rem;justify-content:center;flex-wrap:wrap">
+          <span class="chip">{{ user.wishlist_items.count }} wishlisted</span>
+          <span class="chip chip-amber">{{ user.alerts.count }} alerts</span>
+        </div>
+        <p class="small muted" style="margin-top:1rem">Member since {{ profile.joined_at|date:"d M Y" }}</p>
+        <a class="btn btn-outline btn-block" href="{% url 'accounts:dashboard' %}">Go to dashboard</a>
+        <form action="{% url 'accounts:logout' %}" method="post" style="margin-top:.6rem">
+          {% csrf_token %}
+          <button class="btn btn-ghost btn-block" type="submit"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>Account details</h3>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="grid" style="grid-template-columns:1fr 1fr;gap:0 1rem">
+            {% for field in form %}
+              {% if field.name != "email_alerts" %}
+                <div class="form-row">
+                  <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                  {{ field }}
+                  {% if field.errors %}<ul class="errorlist">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+          <label class="checkbox-row" style="margin:.5rem 0 1.4rem">
+            {{ form.email_alerts }} {{ form.email_alerts.label }}
+          </label>
+          <button class="btn btn-primary btn-lg" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save changes</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

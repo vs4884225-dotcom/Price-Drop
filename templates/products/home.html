@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% load static pricedrop_extras %}
+{% block title %}PriceDrop — Compare Prices, Track Drops, Shop Smart{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <div class="hero-inner">
+      <div>
+        <span class="hero-badge"><i class="fa-solid fa-bolt"></i> Live price tracking across {{ total_sellers }} sellers</span>
+        <h1>Never overpay. <em>Buy when the price drops.</em></h1>
+        <p>PriceDrop compares every seller for you, remembers 12 weeks of price history and pings you the moment a product reaches the price you want to pay.</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary btn-lg" href="{% url 'products:list' %}"><i class="fa-solid fa-store"></i> Browse products</a>
+          {% if user.is_authenticated %}
+            <a class="btn btn-outline btn-lg" href="{% url 'accounts:dashboard' %}"><i class="fa-solid fa-gauge-high"></i> My dashboard</a>
+          {% else %}
+            <a class="btn btn-outline btn-lg" href="{% url 'accounts:register' %}"><i class="fa-solid fa-user-plus"></i> Create free account</a>
+          {% endif %}
+        </div>
+        <div class="hero-stats">
+          <div><strong>{{ total_products }}</strong><span>Products tracked</span></div>
+          <div><strong>{{ total_sellers }}</strong><span>Sellers compared</span></div>
+          <div><strong>12 wk</strong><span>Price history</span></div>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        {% for product in deals|slice:":3" %}
+          <div class="price-ticket">
+            <div class="tick-icon"><i class="fa-solid fa-arrow-trend-down"></i></div>
+            <div>
+              <b>{{ product.name|truncatechars:26 }}</b>
+              <small>{{ product.lowest_price|rupees }} &middot; was {{ product.mrp|rupees }}</small>
+            </div>
+            <div class="tick-drop">-{{ product.discount_percent }}%</div>
+          </div>
+        {% empty %}
+          <div class="price-ticket">
+            <div class="tick-icon"><i class="fa-solid fa-box-open"></i></div>
+            <div><b>No products yet</b><small>Run <code>python manage.py seed_data</code></small></div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <h2>Shop by category</h2>
+        <p>Five curated categories, every seller price in one place.</p>
+      </div>
+      <a class="btn btn-outline" href="{% url 'products:list' %}">View all <i class="fa-solid fa-arrow-right"></i></a>
+    </div>
+    <div class="cat-grid">
+      {% for category in categories %}
+        <a class="cat-card" href="{% url 'products:category' category.slug %}">
+          <i class="fa-solid {{ category.icon }}"></i>
+          <b>{{ category.name }}</b>
+          <small>{{ category.products.count }} product{{ category.products.count|pluralize }}</small>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% if deals %}
+<section class="section" style="padding-top:0">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <h2>🔥 Today's biggest drops</h2>
+        <p>Products furthest below their MRP right now.</p>
+      </div>
+    </div>
+    <div class="grid grid-4">
+      {% for product in deals %}{% include "partials/product_card.html" %}{% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section" style="padding-top:0">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <h2>Latest in the catalogue</h2>
+        <p>Freshly added products with live seller comparison.</p>
+      </div>
+      <a class="btn btn-outline" href="{% url 'products:list' %}?sort=new">See more <i class="fa-solid fa-arrow-right"></i></a>
+    </div>
+    <div class="grid grid-4">
+      {% for product in products %}
+        {% include "partials/product_card.html" %}
+      {% empty %}
+        <div class="empty" style="grid-column:1/-1">
+          <i class="fa-solid fa-box-open"></i>
+          <h3>No products yet</h3>
+          <p>Load the demo catalogue with <code>python manage.py seed_data</code>.</p>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:0">
+  <div class="container">
+    <div class="grid grid-3">
+      <div class="card">
+        <div class="stat-card" style="border:0;box-shadow:none;padding:0">
+          <i class="fa-solid fa-scale-balanced"></i>
+          <h3>Compare every seller</h3>
+          <p class="mb-0">One product, three seller quotes, the best deal highlighted automatically — with a direct purchase link.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="stat-card is-green" style="border:0;box-shadow:none;padding:0">
+          <i class="fa-solid fa-chart-line"></i>
+          <h3>See the price history</h3>
+          <p class="mb-0">Interactive Chart.js graphs show the highest, lowest and average price over the last twelve weeks.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="stat-card is-amber" style="border:0;box-shadow:none;padding:0">
+          <i class="fa-solid fa-bell"></i>
+          <h3>Get drop alerts</h3>
+          <p class="mb-0">Set a target price once. PriceDrop checks it on every price refresh and notifies you — in-app and by email.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
